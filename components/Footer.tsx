@@ -9,6 +9,7 @@ const footerLinks = [
   { href: "/tehulky", label: "Tehuľky" },
   { href: "/o-mne", label: "O mne" },
   { href: "/cennik", label: "Cenník" },
+  { href: "/darcekova-poukazka", label: "Darčeková poukážka" },
   { href: "/kontakt", label: "Kontakt" },
   { href: "/faq", label: "Časté otázky" },
 ];

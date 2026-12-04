@@ -4,6 +4,7 @@ import Image from "next/image";
 import { ChevronRight, Heart, Camera, Clock } from "lucide-react";
 import JsonLd from "@/components/JsonLd";
 import Testimonials from "@/components/Testimonials";
+import VoucherTeaser from "@/components/VoucherTeaser";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -210,6 +211,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* ─── GIFT VOUCHER ─────────────────────────────────────────── */}
+      <VoucherTeaser />
 
       {/* ─── TESTIMONIALS ─────────────────────────────────────────── */}
       <Testimonials />

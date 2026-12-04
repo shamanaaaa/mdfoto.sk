@@ -13,6 +13,7 @@ const navLinks = [
   { href: "/tehulky", label: "Tehuľky" },
   { href: "/o-mne", label: "O mne" },
   { href: "/cennik", label: "Cenník" },
+  { href: "/darcekova-poukazka", label: "Poukážky" },
   { href: "/kontakt", label: "Kontakt" },
 ];
 
@@ -82,13 +83,13 @@ export default function Navigation() {
         </Link>
 
         {/* Desktop nav */}
-        <nav className="hidden lg:flex items-center gap-8">
+        <nav className="hidden lg:flex items-center gap-5 xl:gap-8">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               className={clsx(
-                "text-xs tracking-widest uppercase transition-colors duration-300 font-sans",
+                "text-xs tracking-wider min-[1120px]:tracking-widest whitespace-nowrap uppercase transition-colors duration-300 font-sans",
                 scrolled || !isHome
                   ? pathname === link.href
                     ? "text-rose-muted"
@@ -107,7 +108,7 @@ export default function Navigation() {
             <button
               onClick={() => setServicesOpen((v) => !v)}
               className={clsx(
-                "flex items-center gap-1 text-xs tracking-widest uppercase transition-colors duration-300 font-sans",
+                "flex items-center gap-1 text-xs tracking-wider min-[1120px]:tracking-widest whitespace-nowrap uppercase transition-colors duration-300 font-sans",
                 scrolled || !isHome
                   ? isServiceActive
                     ? "text-rose-muted"
