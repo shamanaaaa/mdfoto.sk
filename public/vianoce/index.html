@@ -168,6 +168,19 @@ body{
 .btn--quiet:hover{background:var(--cream); color:var(--coal); border-color:var(--cream)}
 .more{display:inline-block; margin-top:1.1rem; font-size:.875rem; color:var(--rose-hi); text-underline-offset:.3em; text-decoration-thickness:1px}
 .more:hover{color:var(--cream)}
+/* The maker's signature: small and quiet, the greeting is Majka's */
+.copy .credit{
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:.15rem .55rem;
+  margin-top:1.5rem; font-size:.75rem; line-height:1.2; color:var(--ash);
+}
+.credit a{
+  display:inline-flex; align-items:center; gap:.4rem; padding:.4rem .1rem;
+  font-size:.6875rem; letter-spacing:.16em; color:var(--sand); text-decoration:none;
+  transition:color .3s;
+}
+.credit a:hover{color:var(--cream)}
+.credit b{font-weight:800}
+.credit svg{width:.95rem; height:.95rem}
 
 .next{
   position:fixed; z-index:5; left:50%; bottom:max(1.1rem, env(safe-area-inset-bottom));
@@ -262,6 +275,13 @@ html.intro .next, html.intro .scene .copy{opacity:0; visibility:hidden}
         <button class="btn btn--quiet" type="button" id="replay">Prehrať znova</button>
       </div>
       <a class="more" href="/darcekova-poukazka">Darčeková poukážka na fotenie</a>
+      <p class="credit">
+        Prianie vytvoril
+        <a href="https://www.siteleveled.com" target="_blank" rel="noopener" aria-label="SiteLeveled, otvorí sa v novej karte">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5 12 5l8 7.5M4 19.5 12 12l8 7.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>
+          <span><b>SITE</b>LEVELED</span>
+        </a>
+      </p>
     </div>
   </section>
 </main>
