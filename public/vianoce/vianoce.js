@@ -405,37 +405,40 @@ function wake() {
   if (!soundOn) return;
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state !== 'running') ac.resume().then(() => { if (started) chime(Math.max(0, scene)); }).catch(() => {});
+    if (ac.state === 'running') startMusic();
+    else ac.resume().then(startMusic).catch(() => {});
   } catch (e) { /* no audio on this device */ }
 }
 ['pointerdown', 'keydown', 'touchend'].forEach(type => window.addEventListener(type, wake, { passive: true }));
 if (navigator.userActivation && navigator.userActivation.hasBeenActive) wake();
 
-function bell(f, when, g, len) {
+function bell(f, when, g, len, out) {
   const t = ac.currentTime + when, d = len || 1.9;
   const gain = ac.createGain();
   gain.gain.setValueAtTime(0.0001, t);
   gain.gain.exponentialRampToValueAtTime(g, t + 0.012);
   gain.gain.exponentialRampToValueAtTime(0.0001, t + d);
-  gain.connect(ac.destination);
+  gain.connect(out || ac.destination);
   [[1, 1], [2.76, 0.22], [5.4, 0.08]].forEach(([m, a]) => {
     const o = ac.createOscillator(), og = ac.createGain();
     o.type = 'sine'; o.frequency.value = f * m; og.gain.value = a;
     o.connect(og); og.connect(gain); o.start(t); o.stop(t + d + 0.1);
   });
 }
+// Scene chimes and tap sparks stay in the carol's key (C major pentatonic), so they never clash with it
 const CHORDS = [
   [523.25, 659.25, 783.99, 1046.5],
-  [587.33, 739.99, 880, 1174.66],
-  [659.25, 783.99, 987.77, 1318.5],
-  [783.99, 987.77, 1174.66, 1567.98],
+  [587.33, 783.99, 880, 1174.66],
+  [659.25, 783.99, 1046.5, 1318.5],
+  [783.99, 1046.5, 1318.5, 1567.98],
 ];
+const SPARKLE = [1318.5, 1567.98, 1760, 2093];
 function chime(k) {
   if (!audible()) return;
-  CHORDS[k % CHORDS.length].forEach((f, i) => bell(f, i * 0.11, 0.07));
+  CHORDS[k % CHORDS.length].forEach((f, i) => bell(f, i * 0.11, 0.045));
 }
 function pop() {
-  if (audible()) bell(1318.5 + Math.random() * 500, 0, 0.04);
+  if (audible()) bell(SPARKLE[(Math.random() * SPARKLE.length) | 0], 0, 0.035);
 }
 /** The self-timer's beep */
 function beep() {
@@ -452,11 +455,62 @@ function shutter() {
     src.connect(hp); hp.connect(g); g.connect(ac.destination); src.start(ac.currentTime + when);
   });
 }
+
+/* ---------- music: Silent Night (Franz Xaver Gruber, 1818, public domain) as a music box, played by the
+   same bells. It loops from the flash on, pauses with the tab, and stops with the sound button ---------- */
+const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const hz = n => 440 * Math.pow(2, (STEP[n[0]] + 12 * (+n[1] + 1) - 69) / 12);
+// note and its length in beats, three beats to a bar
+const MELODY = 'G4 1.5,A4 .5,G4 1,E4 3,G4 1.5,A4 .5,G4 1,E4 3,D5 2,D5 1,B4 3,C5 2,C5 1,G4 3,'
+  + 'A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,A4 2,A4 1,C5 1.5,B4 .5,A4 1,G4 1.5,A4 .5,G4 1,E4 3,'
+  + 'D5 2,D5 1,F5 1.5,D5 .5,B4 1,C5 3,E5 3,C5 1,G4 1,E4 1,G4 1.5,F4 .5,D4 1,C4 3';
+const BARS = 'C C C C G G C C F F C C F F C C G G C C C G C C'.split(' ');
+const BROKEN = { C: ['C3', 'G3', 'E4'], F: ['F3', 'A3', 'C4'], G: ['G3', 'B3', 'D4'] };
+const BEAT = 0.62, LOOP_BEATS = (BARS.length + 2) * 3;
+const SONG = [];
+{
+  let at = 0;
+  for (const item of MELODY.split(',')) { const [n, d] = item.split(' '); SONG.push([at, hz(n), 0.08, 2.4]); at += +d; }
+  BARS.forEach((chord, bar) => BROKEN[chord].forEach((n, k) => SONG.push([bar * 3 + k, hz(n), k ? 0.022 : 0.034, 1.7])));
+  SONG.sort((a, b) => a[0] - b[0]);
+}
+let musicOut = null, musicTimer = 0, songAt = 0, songBase = 0;
+function startMusic() {
+  if (musicTimer || !started || document.hidden || !audible()) return;
+  musicOut = ac.createGain();
+  musicOut.gain.setValueAtTime(0.0001, ac.currentTime);
+  musicOut.gain.exponentialRampToValueAtTime(1, ac.currentTime + 0.6);
+  musicOut.connect(ac.destination);
+  songBase = ac.currentTime + 0.3 - SONG[songAt][0] * BEAT;
+  const out = musicOut;
+  const schedule = () => {
+    // a little ahead of the clock, so a busy page never makes the tune stumble
+    while (SONG[songAt][0] * BEAT + songBase < ac.currentTime + 0.5) {
+      const [beat, f, g, len] = SONG[songAt];
+      bell(f, Math.max(0, beat * BEAT + songBase - ac.currentTime), g, len, out);
+      if (++songAt >= SONG.length) { songAt = 0; songBase += LOOP_BEATS * BEAT; }
+    }
+  };
+  schedule();
+  musicTimer = setInterval(schedule, 120);
+}
+function stopMusic() {
+  if (!musicTimer) return;
+  clearInterval(musicTimer); musicTimer = 0;
+  const out = musicOut; musicOut = null;
+  try {
+    out.gain.cancelScheduledValues(ac.currentTime);
+    out.gain.setTargetAtTime(0.0001, ac.currentTime, 0.12);
+    setTimeout(() => out.disconnect(), 1200);
+  } catch (e) { /* already gone */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopMusic(); else startMusic(); });
+
 soundBtn.addEventListener('click', () => {
   soundOn = !soundOn;
   soundBtn.setAttribute('aria-pressed', String(soundOn));
   soundBtn.textContent = soundOn ? 'Vypnúť zvuk' : 'Zapnúť zvuk';
-  if (soundOn) { wake(); if (started) chime(Math.max(0, scene)); }
+  if (soundOn) { wake(); startMusic(); } else stopMusic();
 });
 
 /* ---------- scenes follow the scroll ---------- */
@@ -576,10 +630,12 @@ async function compile() {
   await sleep(RM ? 0 : 760);
   started = true;
   activate(sceneFromScroll(), RM);
+  startMusic();
 }
 
 function start() {
   state = 'intro'; started = false; live = false; scene = -1;
+  stopMusic(); songAt = 0;
   root.classList.add('intro');
   scenes.forEach(s => s.classList.remove('is-active'));
   window.scrollTo(0, 0);
